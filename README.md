@@ -2,6 +2,10 @@
 
 Turn a local choir recording into an editable vocal score. Listen to the mix, follow the estimated parts through a crossing in 3D, and fix the notes by ear. Export MusicXML for a notation editor, MIDI for playback, or CSV for analysis.
 
+**[Download the offline demo](https://github.com/reedzerric/choir-lab/releases/download/v4.4.1/Choir-Lab-Demo.html)** · [Source ZIP](https://github.com/reedzerric/choir-lab/archive/refs/tags/v4.4.1.zip) · [Release notes](https://github.com/reedzerric/choir-lab/releases/tag/v4.4.1)
+
+Open the downloaded HTML in a desktop browser. It contains six generated test sounds and the full editor. No Python installation is needed to try it.
+
 **Expect a draft.** Two development recordings scored **70.44%** and **56.58%** strict pitch-and-part F1. The most difficult mistakes are genuine unisons, overlapping harmonics, and deciding which section sang a pitch. The project records the evidence behind each estimate so you can investigate those mistakes.
 
 ![Choir Lab showing six generated test chords in a rotatable time, pitch and timbre plot. Staff colors distinguish two soprano lines, alto, tenor and bass.](docs/images/paths.png)
@@ -31,7 +35,7 @@ python demo.py
 
 The demo generates 14 seconds of isolated test sounds, analyzes the WAV, freezes the predictions, then opens a local comparison page. Try **Audio pass → Previous**, choose **Differences** and press **Mix → draft → reference**. Compare with **Refined**. At about 2.3 s the tenor has a strong second harmonic. At 4.5 s an independent upper pitch joins the same chord. Can you hear the difference?
 
-If the browser stays closed, open the printed path to `Compare.html`. The switches `--condition wet_mono` and `--no-open` let you test a reverberant mono version or run without a desktop. The demo contains **test signals**. Its score does not estimate accuracy on a real choir.
+If the browser stays closed, open the printed path to `Compare.html`. Use `python demo.py --standalone` to rebuild the one-file demo locally. The switches `--condition wet_mono` and `--no-open` let you test a reverberant mono version or run without a desktop. The demo contains **test signals**. Its score does not estimate accuracy on a real choir.
 
 ## Analyze a recording
 

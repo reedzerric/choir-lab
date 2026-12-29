@@ -23,6 +23,8 @@ def pack(folder, output, comparison=False):
     html = html.replace("/*CHOIR_MEDIA*/", "data.media=" + json.dumps(media) + ";", 1)
     flags = uri(folder / "review.csv", "text/csv")
     html = html.replace('href="review.csv" download', f'href="{flags}" download="review.csv"', 1)
+    license_text = Path(__file__).with_name("LICENSE").read_text(encoding="utf-8")
+    html = html.replace("<!doctype html>", "<!doctype html>\n<!--\n" + license_text + "-->\n", 1)
     with output.open("x", encoding="utf-8", newline="\n") as stream:
         stream.write(html)
     print("Contains the recording and filtered audio. Keep private.", output)
