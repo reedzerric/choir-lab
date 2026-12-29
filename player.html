@@ -1,0 +1,982 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Choir Lab · Recording review</title>
+<style>
+:root{color-scheme:dark;--bg:#0a121b;--panel:#101e2c;--rim:#2b4254;--dim:#9db4c8;--ink:#edf1f7;--mint:#78e5cd;--sun:#ffc078}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);font:14px/1.47 'Segoe UI',Arial,sans-serif;margin:0}
+main{max-width:1570px;margin:auto;padding:22px clamp(12px,3vw,56px) 40px}
+h1{font:normal 30px/1.25 Georgia,serif;margin:5px 0 0;overflow-wrap:anywhere}
+h2{font-size:16px;margin:0}small{letter-spacing:2px;font-size:10px;color:var(--mint);font-weight:700}p{margin:6px 0;color:var(--dim)}
+button,a,select,input{font:inherit;font-weight:500}input,button,select,a{color:var(--ink);border:1px solid #334d62;background:#192b3d;border-radius:7px;line-height:1.4;padding:7px 11px}
+input{background:#0d1a27}select,button,a{cursor:pointer}button:hover,select:hover,a:hover{background:#233c4e}a{text-decoration:none}button:disabled{opacity:.42;cursor:default}input[type=checkbox]{width:15px;height:15px;accent-color:var(--mint)}
+input[type=range]{flex:1;min-width:90px;accent-color:var(--mint);padding:0}
+label{display:inline-flex;align-items:center;gap:6px;color:var(--dim);font-size:13px}
+button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.action,.action:hover{background:var(--mint);color:#092235;border-color:var(--mint);font-weight:650}
+#drop{color:#ff9da4}#insert,#ab{color:var(--mint)}
+#state{color:var(--sun);font-size:13px;font-weight:500}#clock{font-variant-numeric:tabular-nums}
+.row,.split,header{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.split,header{justify-content:space-between}header{margin-bottom:18px}header>div:first-child{max-width:840px}
+section,nav{background:var(--panel);border:1px solid var(--rim);border-radius:12px;padding:14px;margin-top:12px}
+#runBox{flex:1}#runBox select{margin-right:12px;min-width:155px}
+#method{font-size:13px}nav{position:sticky;top:4px;z-index:2;background:#132333}nav .row+.row{margin-top:10px}#time{flex-wrap:nowrap}
+#chart{width:100%;height:clamp(320px,48vh,615px);display:block;background:#0c1723;touch-action:none;border-radius:7px;margin:12px 0 7px;cursor:crosshair}
+#legend{display:flex;gap:12px;flex-wrap:wrap}#legend button{border:0;background:transparent;padding:4px 0}#legend button.off{opacity:.45}
+#runCount,#tip,#measure,#focusHint{font-size:13px;color:var(--dim)}
+#runCount{font-weight:650}#focusHint{font-size:12px}
+#sel{color:var(--sun);font:600 14px Consolas,monospace}
+#queue{max-width:410px}input[type=number]{width:99px}
+.divider{border-top:1px solid var(--rim);margin-top:12px;padding-top:12px}
+#measure{font-variant-numeric:tabular-nums}
+#timeline{min-width:125px}#up,#down{min-width:38px}
+.visually-hidden{position:absolute;left:-10000px}
+summary{color:var(--mint);cursor:pointer}details{margin-top:16px}footer{font-size:12px;color:var(--dim);margin-top:22px}
+[hidden]{display:none!important}
+#scoreSummary{color:var(--mint);font-size:13px;border-color:#335f63;background:#142f38}
+#paper{overflow:auto;margin-top:10px;background:#f7f5ef;border-radius:7px;color:#182939;overscroll-behavior-inline:contain}
+#paper svg{display:block;width:100%;font-family:Georgia,'Times New Roman',serif;cursor:crosshair}
+#paper .head{cursor:pointer}
+#paper .head:is(:hover,:focus-visible) .hit{fill:#b4e5df;stroke:#117a69;stroke-width:1.4;outline:none}
+#paper .head:focus{outline:0}
+#paper .cursor{pointer-events:none}
+#sheet{margin:12px 0 7px}
+#sheet input,#sheet select,#sheet button{padding:5px 8px;font-size:13px}
+#sheet #qpm{width:76px}#sheet #barJump{width:66px}
+#sheet #barCount,#scoreHint{color:var(--dim);font-size:12px}
+#scoreHint{margin:7px 0}
+#scoreStatus{color:var(--ink);font-size:13px;font-variant-numeric:tabular-nums}
+@media(max-width:750px){nav{position:static}#chart{height:440px}h1{font-size:22px}select{max-width:100%}#queue{max-width:min(95%,360px)}#time{flex-wrap:wrap}button,a{padding:6px 8px}nav,section{padding:10px}}
+#audit{border-color:#396e71}
+#audit h2{margin:0}#auditSummary{font-size:14px;color:#92eddc;font-variant-numeric:tabular-nums}
+#audit .tools{margin:9px 0}
+#issues{max-width:min(92%,365px);min-width:0;flex:1}
+#audit small{letter-spacing:0;font-size:12px;line-height:1.5;color:var(--dim);font-weight:450}
+#referencePaper{background:#f7f5ef;overflow-x:auto;border-radius:7px;margin:6px 0}
+#referencePaper svg{display:block;width:100%;font-family:Georgia,'Times New Roman',serif;cursor:pointer}
+#refPanel{margin-top:13px}
+#refPanel summary{padding:6px}
+nav{position:relative;top:0}
+@media(min-width:980px) and (min-height:700px){nav{position:sticky;top:4px}}
+@media(max-width:640px){#issues{flex-basis:100%}#queue,#run{max-width:78vw}.row,select{min-width:0}h1{overflow-wrap:anywhere}#time input{flex-basis:48%}}
+</style></head>
+<body><main>
+<header><div><small>CHOIR LAB　 /　 RECORDING REVIEW</small><h1 id=title></h1></div>
+<div class=row><button id=save>Save edits</button><button id=import>Load edits</button><input type=file id=load hidden accept=".json"><button id=csv>Export CSV</button><button id=midi>Export MIDI</button><button id=musicxml title="All parts from this draft, quantized with the sheet settings">Export MusicXML</button><a href="review.csv" download>Review flags</a></div></header>
+<section><div class=split><div class=row id=runBox><label>Audio pass <select id=run></select></label><span id=runCount></span></div><button id=undo>Undo</button><button id=redo>Redo</button><button id=reset>Reset draft</button></div><p id=method></p></section>
+<nav><div class=row><button class=action id=play>▶ Play</button><select id=mode aria-label="Audio"><option>Recording</option><option>Edited notes</option><option>Recording + notes</option><option>Previous notes</option><option>Filtered section</option><option>Sheet rhythm</option></select>
+<select id=solo aria-label="Solo"><option value="">All sections</option></select><select id=speed aria-label="Speed"><option>1×</option><option>0.75×</option><option>0.5×</option></select>
+<button id=ab>Previous → draft → mix</button><button id=listen>Mix → filter → notes</button><label><input id=loop type=checkbox>Loop window</label><span id=state role=status>Ready</span></div>
+<div id=time class=row><span id=clock></span><input type=range id=timeline min=0 max=10 value=0 step=.001 aria-label="Position"><button id=prev title="Move back half a window">−</button><select id=window aria-label="Window duration"><option>4 s</option><option selected>8 s</option><option>16 s</option><option>30 s</option></select><button id=next title="Move ahead half a window">+</button></div></nav>
+<section id=audit hidden>
+<div class=split><h2>Reference check</h2><span id=auditSummary></span>
+<label><input type=checkbox id=differences checked>Show differences</label></div>
+<div class="row tools">
+<select id=auditFilter aria-label="Reference status"><option value=errors>Differences</option><option value=missed>Missing</option><option value=extra>Extra</option><option value=paired>Matched</option><option value=all>All notes</option></select>
+<button id=auditPrev aria-label="Previous reference event">←</button>
+<select id=issues aria-label="Reference event"></select>
+<button id=auditNext aria-label="Next reference event">→</button>
+<button id=locate>Locate</button><button id=playCheck>Mix → draft → reference</button>
+<button id=adopt>Use reference</button></div>
+<p id=detail></p>
+<small><b style="color:#72e2c2">● Matched</b> · <b style="color:#ffd28e">□ Missing</b> · <b style="color:#ff8e98">● Extra</b> · <b style="color:#92baff">● Edited</b>　Same pitch and part, onset within 100 ms and at least half the reference duration covered. Counts stay frozen after edits.</small>
+</section>
+<section><div class=split><div id=legend></div><div class=row><button id=scoreSummary title="Show the sheet and adjust the estimates"></button><label>View <select id=view><option>Pitch grid</option><option>3D paths</option><option>Sheet music</option></select></label><select id=depth hidden aria-label="Depth axis"><option>Staff</option><option>Timbre</option><option>Brightness</option><option>Vibrato</option><option>Stereo balance</option></select><button id=camera hidden>Reset angle</button><label id=compareBox><input type=checkbox id=compare>Show previous</label></div></div>
+<canvas id=chart aria-label="Sung pitches and note boundaries"></canvas>
+<div id=sheet hidden>
+<div class="row divider">
+<label>Key<select id=scoreKey></select></label>
+<label>Meter<select id=meter><option>2/4</option><option>3/4</option><option>4/4</option><option>5/4</option><option>6/4</option><option>6/8</option><option>9/8</option><option>12/8</option></select></label>
+<label>Pulse<select id=pulseMode><option value="1">Follow pulse</option><option value="0.5">Half tempo</option><option value="2">Double tempo</option><option value="0">Fixed tempo</option></select></label>
+<label title="Quarter notes per minute. Typing here switches to a fixed tempo.">♩ / min<input id=qpm type=number min=15 max=480 step=.1></label>
+<label>First downbeat (s)<input id=firstBeat type=number min=0 step=.001></label>
+<button id=atCursor>Use cursor</button><button id=autoScore>Re-estimate</button>
+</div>
+<p id=scoreHint></p>
+<div class=split><div class=row><button id=backBars aria-label="Previous measures">‹</button><label>Measure <input id=barJump type=number min=1 step=1></label><span id=barCount></span><button id=moreBars aria-label="Next measures">›</button></div><span id=scoreStatus></span><button id=playSheet>▶ Play sheet</button></div>
+<div id=paper aria-label="Draft sheet music"></div>
+<details id=refPanel hidden open><summary>Reference on the same grid · select a note to locate it</summary>
+<div id=referencePaper aria-label="Reference sheet music"></div></details>
+</div>
+<div class=split><span id=tip></span><span id=focusHint></span></div></section>
+<section><div class=split><h2>Note review</h2><div class=row><select id=order aria-label="Note order"><option>By time</option><option>Review priority</option></select><button id=up aria-label="Previous note">‹</button><select id=queue aria-label="Choose a note"></select><button id=down aria-label="Next note">›</button></div></div>
+<div class=row><span id=sel></span><p id=measure></p></div>
+<div class="row divider"><label>Part<select id=voice></select></label><label>Pitch<select id=pitch></select></label><label>Start (s)<input type=number id=start min=0 step=.01></label><label>End (s)<input type=number id=end min=0 step=.01></label>
+<button id=hear>Hear note</button><button id=apply class=action>Apply edit</button><button id=insert>Add at cursor</button><button id=split>Split here</button><button id=drop>Remove</button></div>
+<details><summary>How to listen and correct</summary>
+<p>Sheet music rounds each draft note to the nearest sixteenth. The initial key, meter, downbeat and pulse grouping are estimates from the sound. Check them by ear. Re-estimate uses the current edits. A downbeat after the first note can create a pickup. For a later anchor, earlier full bars are retained. Type a tempo for a straight pulse, or follow the changing pulse and try half or double tempo. The settings travel with Save edits.</p>
+<p>Play sheet uses the rounded rhythm. Edited notes uses the original times of the draft. Select a notehead to edit it below. Click empty staff space to aim the cursor and choose a pitch for Add at cursor. The sheet adds one quarter note. MusicXML uses these bars and all parts, including any outside the current solo. Overlapping notes in a part form chords with ties where needed.</p>
+<p>Pick a passage on the grid and use the two comparison buttons to hear the visible time window. The recording is the full mix. Solo affects the note tones. The filtered player follows the recommended pass, with the selected staff or tenor by default. It follows spectral bands around the predicted notes, so audible neighboring voices are expected. It cannot recover distinct singers at unison. A close duet can sound like one lead, especially in mono. Treat a Solo label as provisional.</p>
+<p>The pitch grid shows sounding pitches. In 3D, horizontal position is time, height is pitch, and the third axis is the selected measure. Brightness is the centroid of nine harmonic bands in multiples of the fundamental. Timbre is the first principal component of their relative levels, scaled to 0–1 in this recording. The vibrato estimate looks for a periodic pitch change in sustained audio. A gray segment lacks usable evidence. None of these alone identifies a singer.</p>
+<p>Review priority reflects differences between audio passes, possible staff splits, weak pitches, soft onsets and overlapping harmonics. It is a listening aid. Higher numbers deserve closer review. Flags are computed for the frozen recommendation. Edits are separate for each pass and remain local where storage is available. Save edits to carry a draft to another computer. MIDI preserves performance seconds using a fixed time base. The pulse can change and has no confirmed time signature.</p>
+</details></section>
+<footer id=provenance></footer></main>
+<script>
+/*CHOIR_DATA*/
+/*CHOIR_AUDIT*/
+/*CHOIR_MEDIA*/
+
+const $=x=>document.getElementById(x),{meta,prediction,review,features}=data,total=meta.duration
+const parts=['S','S2','A','T','B'],names=['Soprano I','Soprano II','Alto','Tenor','Bass'],inks=['#76e6d7','#efbb67','#f49bcb','#80b9ff','#baa7ff']
+if(meta.sections.V||data.audit?.reference.some(n=>n.part==='V')){parts.push('V');names.push('Solo');inks.push('#ff9363')}
+const partName=s=>names[parts.indexOf(s)],color=s=>inks[parts.indexOf(s)],idx=s=>parts.indexOf(s)
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),round=x=>Math.round(x*1000)/1000
+const pitch=m=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][m%12]+(Math.floor(m/12)-1)
+function fmt(t){let n=Math.floor(t*10+.001);return Math.floor(n/600)+':'+String(Math.floor(n/10)%60).padStart(2,'0')+'.'+n%10}
+const previous=prediction[Object.keys(prediction)[0]],key=n=>[n.part,n.midi,n.start,n.end].join(':')
+let run=meta.recommended,ns=[],a=0,pos=0,sel=-1,seq=[],undo=[],redo=[],history={},rank=new Map(review.map(n=>[key(n),n])),shapes=[],timer,player,voices=[],epoch=0,token=0,playing=false,ctx,drag=null,angle=-.4,tilt=.4,zoom=1
+const width=()=>Math.min(total,parseFloat($('window').value)),end=()=>Math.min(total,a+width())
+function valid(n){return n&&parts.includes(n.part)&&Number.isInteger(n.midi)&&n.midi>=0&&n.midi<=127&&Number.isFinite(n.start)&&Number.isFinite(n.end)&&n.start>=0&&n.end<=total+.00001&&n.end>n.start}
+function sorted(x){return x.slice().sort((o,p)=>o.start-p.start||o.end-p.end||idx(o.part)-idx(p.part)||o.midi-p.midi)}
+function storage(){return 'choir-draft-'+meta.digest+'-'+run}
+function save(){try{localStorage.setItem(storage(),JSON.stringify(ns))}catch{$('state').textContent='Use Save edits to retain this draft.'}}
+let fileTitle=meta.title.replace(/\.[^.]+$/,'').replace(/^(?:.*_)?Media_[A-Za-z0-9_-]{11}_/i,'').replace(/(?:[_ -]\d{3,4}p|_\d{3})+$/ig,'').replace(/[_-]+/g,' ').trim()
+$('title').textContent=fileTitle||meta.title;$('title').title=meta.title;$('timeline').max=total
+$('provenance').textContent='Local analysis · '+fmt(total)+' · Recording '+meta.sourcehash+' · Frozen predictions '+meta.digest
+Object.keys(prediction).forEach(k=>$('run').add(new Option(k,k)))
+for(let i=0;i<parts.length;i++){
+ const p=parts[i]
+ for(let id of ['solo','voice'])$(id).add(new Option(names[i],p))
+ const b=document.createElement('button');b.innerText='● '+names[i];b.style.color=inks[i];b.dataset.part=p
+ b.onclick=()=>{$('solo').value=$('solo').value===p?'':p;$('solo').onchange()}
+ $('legend').append(b)
+}
+for(let j=0;j<=127;j++)$('pitch').add(new Option(pitch(j),j))
+/*AUDIT_UI*/
+function loadRun(name,init=false){
+ if(!init)history[run]={ns,undo,redo,score:sheet.settings()}
+ stop();run=name;$('run').value=run;$('method').textContent=meta.descriptions[run]||''
+ ns=prediction[run];undo=[];redo=[]
+ if(history[run])({ns,undo,redo}=history[run])
+ else try{let x=JSON.parse(localStorage.getItem(storage()));if(Array.isArray(x)&&x.every(valid))ns=x}catch{}
+ sheet.open(history[run]?.score)
+ let j=init?0:ns.findIndex(n=>n.end>pos&&n.start<end())
+ if(init&&ns.length)pos=Math.max(0,ns[0].start-.25)
+ a=clamp(pos-.1*width(),0,total-width());build(j)
+}
+function build(j){
+ audit.refresh()
+ sel=ns[j]?j:-1
+ let list=ns.map((n,i)=>i).filter(i=>!$('solo').value||ns[i].part===$('solo').value)
+ let priority=i=>rank.get(key(ns[i]))?.review_priority??-1
+ list.sort((a,b)=>($('order').selectedIndex?priority(b)-priority(a):0)||ns[a].start-ns[b].start)
+ if(!list.includes(sel))sel=list[0]??-1
+ $('queue').replaceChildren(...list.map(i=>{let n=ns[i],q=priority(i);return new Option(fmt(n.start)+' · '+n.part+' '+pitch(n.midi)+' · '+(n.end-n.start).toFixed(2)+' s'+(q>=0?' · '+q+'/100':''),i)}))
+ for(let id of ['up','down','queue'])$(id).disabled=!list.length
+ $('runCount').textContent=ns.length+' notes · '+previous.length+' previous'+(JSON.stringify(ns)!==JSON.stringify(prediction[run])?' · edited':'')
+ $('undo').disabled=!undo.length;$('redo').disabled=!redo.length
+ choose(sel,false)
+}
+function choose(j,go=true){
+ sel=j;let n=ns[j]
+ for(let id of ['hear','apply','drop','split'])$(id).disabled=!n
+ if(n){
+  $('queue').value=j;$('voice').value=n.part;$('pitch').value=n.midi;$('start').value=n.start;$('end').value=n.end
+  $('sel').textContent=partName(n.part)+'  '+pitch(n.midi)+'　'+fmt(n.start)+'–'+fmt(n.end)
+  let q=rank.get(key(n))
+  $('measure').textContent=q?'Priority '+q.review_priority+'/100'+(typeof q.audio_agreement==='number'?' · Agreement '+Math.round(q.audio_agreement*100)+'%':'')+' · Pitch '+q.pitch_support.toFixed(2)+' · attack '+q.attack_support.toFixed(2)+' · '+(q.flags||'No caution flags')+(q.vibrato_candidate_hz?' · '+q.vibrato_candidate_hz.toFixed(1)+' Hz candidate':''):'No frozen measurement for this version'
+  if(go){stop();seek(n.start)}
+ }else{$('sel').textContent='No note selected';$('measure').textContent='Add a note at the playhead.';$('pitch').value=60;$('voice').value=$('solo').value||'A'}
+ draw()
+}
+function commit(list,n){
+ stop()
+ if(!list.every(valid)){notify('Check the part, pitch and times.');return}
+ undo.push(ns);redo=[];ns=sorted(list);if(n&&$('solo').value&&n.part!==$('solo').value)$('solo').value=''
+ build(n?ns.indexOf(n):Math.min(sel,ns.length-1));save();notify('Draft updated')
+}
+function hist(x,y){if(!x.length)return;stop();y.push(ns);ns=x.pop();build(Math.min(sel,ns.length-1));save()}
+$('run').onchange=()=>loadRun($('run').value)
+$('order').onchange=()=>build(sel)
+$('queue').onchange=()=>choose(Number($('queue').value))
+function next(q){let s=$('queue');s.selectedIndex=(s.selectedIndex+q+s.length)%s.length;s.onchange()}
+$('up').onclick=()=>next(-1);$('down').onclick=()=>next(1)
+$('undo').onclick=()=>hist(undo,redo);$('redo').onclick=()=>hist(redo,undo)
+$('reset').onclick=()=>commit(prediction[run])
+$('drop').onclick=()=>commit(ns.filter((n,i)=>i!==sel))
+$('apply').onclick=()=>{
+ let n={part:$('voice').value,midi:+$('pitch').value,start:Number($('start').value),end:Number($('end').value)}
+ if(!$('start').value||!$('end').value||!valid(n)){notify('Start and end must fit the recording.');return}
+ commit(ns.map((q,j)=>j===sel?n:q),n);seek(n.start)
+}
+$('insert').onclick=()=>{
+ let n={part:$('voice').value,midi:+$('pitch').value,start:round(pos),end:Math.min(total,round(pos+.55))}
+ if($('view').selectedIndex===2)Object.assign(n,sheet.insertTimes())
+ if(n.end<=n.start){notify('Choose a time before the end.');return}
+ commit([...ns,n],n)
+}
+$('split').onclick=()=>{let n=ns[sel],p=round(pos);if(p<=n.start+.02||p>=n.end-.02){notify('Move the time slider inside the selected note.');return}
+ let t={...n,start:p};commit([...ns.map((q,i)=>i===sel?{...n,end:p}:q),t],t)}
+function seek(t){pos=clamp(t,0,total);if(pos<a||pos>=end())a=clamp(pos-width()*.16,0,total-width());draw()}
+function skip(v){stop();a=clamp(a+width()*v,0,total-width());seek(a)}
+$('prev').onclick=()=>skip(-.5);$('next').onclick=()=>skip(.5)
+$('window').onchange=()=>{stop();a=clamp(pos-.15*width(),0,total-width());draw()}
+$('timeline').oninput=()=>{stop();seek(+$('timeline').value)}
+function notify(msg){$('state').textContent=msg}
+function stop(){playing=false;token++;clearTimeout(timer);cancelAnimationFrame(epoch)
+ if(player){player.pause();player=null}
+ for(let o of voices)try{o.stop()}catch{}
+ voices=[];$('play').textContent='▶ Play';$('playSheet').textContent='▶ Play sheet';notify('Ready')}
+function sound(){ctx??=new AudioContext();if(ctx.state!=='running')ctx.resume()}
+function tone(n,t,len){
+ if(len<.008)return
+ let o=ctx.createOscillator(),g=ctx.createGain(),p=ctx.createStereoPanner()
+ o.type='triangle';o.frequency.value=440*2**((n.midi-69)/12)
+ o.connect(g);g.connect(p);p.connect(ctx.destination);p.pan.value=[-.78,-.44,-.12,.32,.78,0][idx(n.part)]
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.07,t+Math.min(.025,len*.25));g.gain.setValueAtTime(.066,t+Math.max(len*.75,len-.04));g.gain.linearRampToValueAtTime(0,t+len)
+ o.start(t);o.stop(t+len+.006);voices.push(o)
+}
+$('hear').onclick=()=>{stop();sound();tone({...ns[sel],midi:+$('pitch').value},ctx.currentTime,Math.min(4,ns[sel].end-ns[sel].start))}
+const focusPart=()=>$('solo').value||'T'
+const sample=new Audio(data.media?.Source||'Source.wav'),filters=new Map(parts.map(p=>{let m=new Audio();m.preload='none';m.src=data.media?.[p]||'focus/'+p+'.wav';return [p,m]}))
+function play(ids,clip=false){
+ stop();sound();let serial=token,lo=clip?a:pos>=total-.02?0:pos,hi=clip?end():total,rate=parseFloat($('speed').value)
+ if(hi<=lo)lo=a
+ playing=true;$('play').textContent='Ⅱ Stop';if(ids[0]===5)$('playSheet').textContent='Ⅱ Stop sheet'
+ async function stage(k){
+  if(serial!==token)return
+  let id=ids[k],filtered=id===4,rec=[0,2,4].includes(id),staff=ids.includes(4)?focusPart():$('solo').value
+  let label=['Recording',run+' notes','Recording + notes','Previous notes','Filtered '+partName(focusPart()),'Sheet rhythm','Reference notes'][id]
+  notify((ids.length>1?(k+1)+' / '+ids.length+' · ':'')+label)
+  const media=filtered?filters.get(staff):sample
+  if(rec){player=media;media.currentTime=lo;media.playbackRate=rate
+   try{await media.play()}catch{if(serial===token){stop();notify('Keep the WAV files next to this page.')}return}
+   if(serial!==token)return
+  }
+  let start=ctx.currentTime,track=id===6?audit.reference:id===5?sheet.tones():id===3?previous:ids.includes(4)?prediction[meta.recommended]:ns
+  let pool=(id===0||id===4?[]:sorted(track.filter(q=>q.start<hi&&q.end>lo&&(!staff||q.part===staff))))
+  if(ids.includes(4)&&id===1)notify('3 / 3 · '+partName(staff)+' · '+meta.recommended)
+  let i=0
+  function step(){
+   if(serial!==token)return
+   let t=rec?media.currentTime:lo+(ctx.currentTime-start)*rate
+   if(t>=hi||rec&&media.ended){
+    if(rec)media.pause()
+    if(k+1<ids.length||$('loop').checked)timer=setTimeout(()=>stage((k+1)%ids.length),275)
+    else{stop();seek(clip?lo:total);notify('Finished')}
+    return
+   }
+   if(t<lo-.02){epoch=requestAnimationFrame(step);return}
+   while(i<pool.length&&pool[i].start<t+.21){
+    let n=pool[i++],s=Math.max(t,n.start,lo),e=Math.min(hi,n.end)
+    if(e>s)tone(n,ctx.currentTime+Math.max(0,s-t)/rate,(e-s)/rate)
+   }
+   seek(t);epoch=requestAnimationFrame(step)
+  }
+  step()
+ }
+ stage(0)
+}
+$('play').onclick=()=>playing?stop():play([$('mode').selectedIndex],$('loop').checked)
+$('ab').onclick=()=>play([3,1,0],true)
+$('listen').onclick=()=>play([0,4,1],true)
+for(let id of ['speed','mode','loop'])$(id).onchange=()=>{if(playing){stop();$('play').click()}}
+$('solo').onchange=()=>{stop();build(sel)}
+
+const canvas=$('chart'),g=canvas.getContext('2d')
+let xToTime,yPitch
+function draw(){
+ let c=$('view').selectedIndex,dep=$('depth').selectedIndex,b=end(),solo=$('solo').value
+ $('clock').textContent=fmt(pos)+' / '+fmt(total);$('timeline').value=pos
+ $('depth').hidden=$('camera').hidden=c!==1
+ $('focusHint').textContent='Focus · '+partName(focusPart())+' · '+meta.recommended
+ for(let el of $('legend').children)el.classList.toggle('off',solo&&solo!==el.dataset.part)
+ canvas.hidden=$('compareBox').hidden=c===2;$('sheet').hidden=c!==2
+ if(c===2){sheet.draw();return}
+ const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(2,window.devicePixelRatio||1)
+ if(!w||!h)return
+ if(canvas.width!==Math.round(w*r)||canvas.height!==Math.round(h*r)){canvas.width=Math.round(w*r);canvas.height=Math.round(h*r)}
+ g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);g.lineCap='round'
+ $('tip').textContent=c?'X  time (s)     ·     Y  pitch     ·     Z  '+['staff','timbre, recording scale','brightness, harmonic number','vibrato candidate (Hz)','stereo balance'][dep]+'     ·     Drag to rotate, scroll to zoom.':'Select a note to edit it. Drag a note to move it or drag its right edge to resize. Click empty space to set the playhead.'
+ function line(u,v,color='#314254',width=1){
+  g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(u[0],u[1]);g.lineTo(v[0],v[1]);g.stroke()
+ }
+ function text(s,x,y,ink='#a6bdd1',font='11px Segoe UI'){g.font=font;g.fillStyle=ink;g.fillText(s,x,y)}
+ const inside=n=>n.start<b&&n.end>a
+ const list=ns.map((n,i)=>[n,i]).filter(([n,i])=>inside(n))
+ const prior=$('compare').checked?previous.filter(inside):[]
+ shapes=[]
+ if(!c){
+  const labels=audit.enabled()?audit.reference.filter(n=>inside(n)&&(!solo||solo===n.part)):[]
+  const visible=list.map(q=>q[0]).concat(prior,labels)
+  let low=clamp(Math.min(49,...visible.map(n=>n.midi-3)),0,116)
+  let high=clamp(Math.max(64,...visible.map(n=>n.midi+3)),10,127)
+  let x=t=>52+(w-68)*(t-a)/(b-a),step=(h-34)/(high-low+1),y=m=>26+step*(high-m+.5)
+  xToTime=t=>clamp(a+(t-52)/(w-68)*(b-a),0,total)
+  yPitch=t=>clamp(Math.round(high+.5-(t-26)/step),0,127)
+  for(let m=low;m<=high;m++){
+   if([1,3,6,8,10].includes(m%12)){g.fillStyle='#111f30';g.fillRect(52,y(m)-step/2,w-68,step)}
+   if(m%12===0)line([52,y(m)],[w-16,y(m)],'#384e61')
+   if(m%12===0||m%12===7&&step>5.5||step>15&&!([1,3,6,8,10].includes(m%12)))text(pitch(m),13,y(m)+4,m%12===0?'#cfdae7':'#8fabc4')
+  }
+  let dx=[.25,.5,1,2,4,5,8,10,15,30].find(k=>k*(w-68)/(b-a)>77)||30
+  for(let t=Math.ceil(a/dx)*dx;t<=b;t+=dx){
+   line([x(t),22],[x(t),h-8]);text(fmt(t),Math.min(w-42,x(t)-12),16)
+  }
+  for(let n of prior){let l=x(Math.max(a,n.start)),r=x(Math.min(b,n.end))
+   g.strokeStyle='#f0efdbb3';g.lineWidth=1.25;g.strokeRect(l,y(n.midi)-step*.52,Math.max(r-l-1,2),step*1.04)}
+  for(let [n,i] of list){
+   if(solo&&solo!==n.part)g.globalAlpha=.13
+   let same=list.filter(([q])=>q.midi===n.midi&&q.start<n.end&&n.start<q.end&&(!solo||q.part===solo)).sort(([a],[b])=>idx(a.part)-idx(b.part))
+   let l=x(Math.max(a,n.start)),r=x(Math.min(b,n.end)),size=Math.max(2.1,(step*.84)/Math.max(1,same.length)),top=y(n.midi)-step*.42+size*Math.max(0,same.findIndex(([,j])=>i===j)),len=Math.max(2,r-l-1)
+   if(i===sel){g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(l-1,top-1,len+2,size+2)}
+   g.fillStyle=audit.color(i)||color(n.part);g.fillRect(l,top,len,size)
+   if(size>=9.5&&len>37)text(n.part+' '+pitch(n.midi),l+3,top+size*.5+3.6,'#0b1727','600 9px Segoe UI')
+   if(!solo||n.part===solo)shapes.push({l,r,top,size,i})
+   g.globalAlpha=1
+  }
+  if(labels.length)for(let [j,n] of audit.reference.entries()){
+    if(!inside(n)||(solo&&solo!==n.part))continue
+    const l=x(Math.max(a,n.start)),r=x(Math.min(b,n.end))
+    const missing=!audit.byRef(j)
+    const yy=y(n.midi)+step*.43
+    line([l,yy],[r-1,yy],audit.color(j,false,true),missing?3:1)
+    if(missing){
+      g.strokeStyle=audit.color(j,false,true);g.lineWidth=1.7;g.setLineDash([5,3])
+      g.strokeRect(l,y(n.midi)-step*.45,Math.max(1,r-l-1),step*.9)
+      g.setLineDash([])
+    }
+  }
+  line([x(pos),19],[x(pos),h-8],'#ffd599',2)
+ }else{
+  let X=w*.72*zoom,Y=.7*h*zoom,Z=Math.min(.33*w,.43*h)*zoom
+  let sizeScale=Math.min(1,(h-62)/((X*Math.abs(Math.sin(angle))+Z*Math.abs(Math.cos(angle)))*Math.abs(Math.sin(tilt))+Y*Math.cos(tilt)),(w-65)/(X*Math.abs(Math.cos(angle))+Z*Math.abs(Math.sin(angle))))
+  let scal=Math.min(1,sizeScale*Math.max(1,zoom));X*=scal;Y*=scal;Z*=scal
+  function project(t,m,z){
+   let x=((t-a)/(b-a)-.5)*X,y=(m-58)/52*Y,j=(z-.5)*Z
+   let u=x*Math.cos(angle)+j*Math.sin(angle),d=-x*Math.sin(angle)+j*Math.cos(angle)
+   return [w*.50+u,h*.47-y*Math.cos(tilt)-d*Math.sin(tilt),d*Math.cos(tilt)-y*Math.sin(tilt)]
+  }
+  for(let m of [36,48,60,72,84]){
+   line(project(a,m,0),project(b,m,0));line(project(a,m,0),project(a,m,1))
+   let [x,y]=project(a,m,1);text(pitch(m),x-25,y+4)
+  }
+  for(let k=0;k<(dep?5:parts.length);k++){
+   let layer=k/(dep?4:parts.length-1), t=a+(b-a)*layer
+   line(project(t,36,0),project(t,84,0));line(project(t,36,0),project(t,36,1));line(project(a,36,layer),project(b,36,layer))
+   let [x,y]=project(t,36,1);text(fmt(t),x-12,y+19)
+   let l=project(b,36,layer)
+   text([parts[k],k/4,1+k*2,(3+k*1.5)+' Hz',k/2-1][dep],l[0]+7,l[1]+4,dep?'#b5cbed':inks[k])
+  }
+  for(let z of [0,1])line(project(pos,36,z),project(pos,84,z),'#f7bd7688',1.2)
+  line(project(pos,36,0),project(pos,36,1),'#f7bd7699',1.3)
+  let segments=[]
+  const absent=audit.enabled()?audit.reference.filter((n,i)=>!audit.byRef(i)&&inside(n)).map(n=>[n,-2]):[]
+  function depth(t,n){
+   if(!dep)return idx(n.part)/(parts.length-1)
+   let v=features.frames[Math.round(t/features.step)]?.[n.midi]?.[[0,0,1,3,2][dep]]
+   if(v==null||dep===3&&!v)return null
+   return clamp([0,v/100,(v-100)/800,(v-300)/600,(v+100)/200][dep],0,1)
+  }
+  for(let [n,i] of [...prior.map(n=>[n,-1]),...absent,...list]){
+   let l=Math.max(a,n.start),r=Math.min(b,n.end),d=dep?features.step:b-a
+   for(let t=l;t<r;t+=d){
+    let s=Math.min(t+d,r),z=depth(t,n),q=depth(s,n),evidence=z!=null&&q!=null
+    if(!evidence)z=q=0
+    let p=project(t,n.midi,z),v=project(s,n.midi,q)
+    segments.push([p,v,i,n,t<=pos&&s>pos,evidence,project(pos,n.midi,z+(q-z)*(pos-t)/(s-t))])
+   }
+  }
+  segments.sort((a,b)=>a[0][2]-b[0][2])
+  for(let [p,q,i,n,lit,evidence,dot] of segments){
+   g.globalAlpha=i===-1?.28:solo&&n.part!==solo?.13:1
+   if(i>=0&&i===sel&&evidence)line(p,q,'#e6f5fa',7)
+   if(i===-2)g.setLineDash([4,3])
+   line(p,q,i===-1||!evidence?'#9eb1bf':i===-2?'#ffd28e':audit.color(i)||color(n.part),evidence?4:1.5)
+   if(i===-2)g.setLineDash([])
+   if(lit&&i>=0&&evidence){g.beginPath();g.arc(dot[0],dot[1],4,0,2*Math.PI);g.fillStyle='#fff';g.fill()}
+  }
+  g.globalAlpha=1
+ }
+}
+for(let id of ['view','depth','compare'])$(id).onchange=draw
+$('camera').onclick=()=>{angle=-.4;tilt=.4;zoom=1;draw()}
+function point(e){let s=canvas.getBoundingClientRect();return [e.clientX-s.left,e.clientY-s.top]}
+canvas.onpointerdown=e=>{
+ let [x,y]=point(e);canvas.setPointerCapture(e.pointerId)
+ if($('view').selectedIndex){drag={x,y,angle,tilt,rotate:true};return}
+ stop()
+ let hit=shapes.slice().reverse().find(q=>x>=q.l&&x<=q.r&&y>=q.top-1.5&&y<=q.top+q.size+1.5)
+ if(!hit){seek(xToTime(x));return}
+ let i=hit.i
+ drag={x,y,i,resize:x>hit.r-Math.min((hit.r-hit.l)*.3,9),original:ns}
+ choose(i,false)
+}
+canvas.onpointermove=e=>{
+ if(!drag)return
+ let [x,y]=point(e),d=drag
+ if(d.rotate){angle=d.angle+(x-d.x)*.007;tilt=clamp(d.tilt-(y-d.y)*.007,-1.2,1.2);draw();return}
+ if(Math.hypot(x-d.x,y-d.y)<4)return
+ let n=d.original[d.i],k=xToTime(x)-xToTime(d.x),t=clamp(k,-n.start,total-n.end)
+ let newNote=d.resize?{...n,end:clamp(round(n.end+k),n.start+.04,total)}:{...n,start:clamp(round(n.start+t),0,total),end:clamp(round(n.end+t),0,total),midi:clamp(n.midi+yPitch(y)-yPitch(d.y),0,127)}
+ if(valid(newNote)){d.row=newNote;ns=d.original.map((n,i)=>i===d.i?newNote:n);draw()}
+}
+canvas.onpointercancel=()=>{if(drag?.original)ns=drag.original;drag=null;draw()}
+canvas.onpointerup=()=>{
+ let d=drag;drag=null
+ if(d?.row){let out=ns;ns=d.original;commit(out,d.row)}
+}
+canvas.addEventListener('wheel',e=>{if($('view').selectedIndex){e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.6,2.5);draw()}},{passive:false})
+window.addEventListener('resize',draw)
+
+function download(name,contents,type){
+ let link=document.createElement('a'),url=URL.createObjectURL(new Blob([contents],{type}))
+ link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+$('save').onclick=()=>download('Choir Lab edits.json',JSON.stringify({version:2,digest:meta.digest,source:meta.sourcehash,run,notes:ns,score:sheet.settings()},null,2),'application/json')
+$('import').onclick=()=>$('load').click()
+$('load').onchange=async e=>{
+ let file=e.target.files[0];e.target.value='';if(!file)return
+ try{
+  let d=JSON.parse(await file.text())
+  if(d.source!==meta.sourcehash||!Array.isArray(d.notes)||!d.notes.every(valid))throw Error('different source or invalid entries')
+  if(Object.hasOwn(prediction,d.run))loadRun(d.run)
+  commit(d.notes);sheet.restore(d.score);draw();notify('Edits restored')
+ }catch{notify('The file needs to be a saved draft for this recording.')}
+}
+$('csv').onclick=()=>download('Choir Lab notes.csv','part,midi,start,end\r\n'+sorted(ns).map(n=>[n.part,n.midi,n.start,n.end].join(',')).join('\r\n')+'\r\n','text/csv')
+function midi(notes){
+ function int(n,l){return Array.from({length:l},(_,i)=>(n>>((l-1-i)*8))&255)}
+ function str(x){return Array.from(x).map(c=>c.charCodeAt(0))}
+ function varlen(n){let bytes=[n&127];while(n>>=7)bytes.unshift(128|(n&127));return bytes}
+ function track(arr){return [...str('MTrk'),...int(arr.length,4),...arr]}
+ let out=[...str('MThd'),...int(6,4),0,1,0,parts.length+1,1,244,...track([0,255,81,3,7,161,32,0,255,47,0])]
+ for(let j=0;j<parts.length;j++){
+  let name=str(names[j]),events=[],raw=[0,255,3,name.length,...name,0,192+j,52]
+  for(let n of notes.filter(n=>n.part===parts[j])){
+   let s=Math.round(n.start*1000),e=Math.max(s+1,Math.round(n.end*1000))
+   events.push([s,144+j,n.midi,78],[e,128+j,n.midi,0])
+  }
+  let prev=0
+  for(let [k,...msg] of events.sort(([a,b],[c,d])=>a-c||b-d)){raw.push(...varlen(k-prev),...msg);prev=k}
+  raw.push(0,255,47,0);out=out.concat(track(raw))
+ }
+ return new Uint8Array(out)
+}
+$('midi').onclick=()=>download('Choir Lab transcription.mid',midi(ns),'audio/midi')
+/*CHOIR_SHEET*/
+// All notation is derived locally from the active draft and the waveform timing map.
+const sheet=(()=>{
+ const mod=(x,n)=>(x%n+n)%n,median=a=>a.slice().sort((a,b)=>a-b)[a.length>>1]
+ const escape=s=>String(s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+ const meters=Array.from($('meter').options,o=>o.value)
+ const rows={},letters='CDEFGAB',natural=[0,2,4,5,7,9,11]
+ for(let mode of ['major','minor']){
+  const tonics=(mode==='major'?'C♭ G♭ D♭ A♭ E♭ B♭ F C G D A E B F♯ C♯':'A♭ E♭ B♭ F C G D A E B F♯ C♯ G♯ D♯ A♯').split(' ')
+  for(let f=-7;f<=7;f++){
+   const name=tonics[f+7]+' '+mode,signature={}
+   for(let l of (f<0?'BEADGCF':'FCGDAEB').slice(0,Math.abs(f)))signature[l]=Math.sign(f)
+   rows[name]={f,mode,signature,root:mod(f*7+(mode==='minor'?9:0),12)}
+   $('scoreKey').add(new Option(name,name))
+  }
+ }
+ function spell(m,key){
+  // Prefer the actual degrees of the key, including B sharp and C flat.
+  const {f,signature}=rows[key]
+  let best=null,loss=Infinity
+  for(let i=0;i<7;i++){
+   let alter=mod(m-natural[i]+6,12)-6
+   if(Math.abs(alter)>1)continue
+   let step=letters[i],oct=(m-natural[i]-alter)/12-1
+   const score=alter===(signature[step]||0)?0:alter===0?1:2+Number(alter!==(f<0?-1:1))
+   if(score<loss){best={step,alter,oct,deg:oct*7+i};loss=score}
+  }
+  return best
+ }
+ function inferKey(notes){
+  // Duration-weighted pitch-class profiles, with a small bass and cadence weight.
+  const profiles={major:[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],
+    minor:[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17]}
+  const h=Array(12).fill(0),last=notes.reduce((a,n)=>Math.max(a,n.end),0)
+  for(const n of notes)h[n.midi%12]+=Math.min(n.end-n.start,5)*(n.part==='B'?1.15:1)*(last-n.end<.55?1.4:1)
+  const normalize=a=>{
+   const mean=a.reduce((s,x)=>s+x,0)/12,v=a.map(x=>x-mean),norm=Math.hypot(...v)||1
+   return v.map(x=>x/norm)
+  }
+  const z=normalize(h)
+  let best='C major',score=-Infinity
+  for(const [name,k] of Object.entries(rows)){
+   const ref=normalize(profiles[k.mode])
+   const value=z.reduce((s,x,i)=>s+x*ref[mod(i-k.root,12)],0)-Math.abs(k.f)*.0001
+   if(value>score){best=name;score=value}
+  }
+  return best
+ }
+
+ // Continuous, invertible map between seconds and quarter notes. Extrapolate the
+ // edge intervals at the median rate so pickups and tails remain addressable.
+ function makePulse(o){
+  const a=o?.times
+  if(!a||a.length<2||![1,4].includes(o.steps)||a.some((t,i)=>!Number.isFinite(t)||i&&t<=a[i-1]))return null
+  const last=a.length-1,k=o.steps,gap=median(a.slice(1).map((v,i)=>v-a[i]))
+  function q(t){
+   if(t<=a[0])return (t-a[0])/gap/k
+   if(t>=a[last])return (last+(t-a[last])/gap)/k
+   let lo=0,hi=last
+   while(hi-lo>1){let m=(lo+hi)>>1;if(a[m]>t)hi=m;else lo=m}
+   return (lo+(t-a[lo])/(a[lo+1]-a[lo]))/k
+  }
+  function sec(x){
+   let v=x*k,i=Math.floor(v)
+   if(v<=0)return a[0]+v*gap
+   if(v>=last)return a[last]+(v-last)*gap
+   return a[i]+(v-i)*(a[i+1]-a[i])
+  }
+  return {q,sec,bpm:60/(gap*k),label:o.label}
+ }
+ const pulse=makePulse(data.pulse)
+ function inferTempo(notes){
+  // For older outputs without landmarks, vote over nearby onset intervals.
+  const times=[]
+  for(const n of sorted(notes))if(!times.length||n.start-times.at(-1)>.09)times.push(n.start)
+  let best=90,top=0
+  for(let bpm=48;bpm<=164;bpm++){
+   let value=0
+   for(let i=1;i<times.length;i++)for(let j=Math.max(i-5,0);j<i;j++){
+    const d=(times[i]-times[j])*bpm/60
+    if(d<.4||d>4.1)continue
+    value+=Math.exp(-.5*((d-Math.round(d))/.085)**2)/Math.sqrt(Math.max(1,d))
+   }
+   value*=Math.exp(-.28*Math.log2(bpm/90)**2)
+   if(value>top){top=value;best=bpm}
+  }
+  return best
+ }
+ const qpm=x=>Math.round(clamp(x,15,480)*10)/10
+ function clockFor(c){
+  if(!pulse||!c.scale)return {tick:t=>(t-c.down)*c.bpm/15,time:x=>c.down+x*15/c.bpm}
+  const anchor=pulse.q(c.down),factor=4*c.scale
+  return {tick:t=>(pulse.q(t)-anchor)*factor,time:x=>pulse.sec(anchor+x/factor)}
+ }
+ function meterFor(m){
+  const [beats,unit]=m.split('/').map(Number)
+  return {beats,unit,length:beats*16/unit,group:unit===8?6:4}
+ }
+ function estimate(notes){
+  const key=inferKey(notes),first=notes.reduce((a,n)=>Math.min(a,n.start),notes.length?total:0)
+  const scale=pulse?(pulse.bpm<51?2:pulse.bpm>168?.5:1):0
+  const bpm=qpm(pulse?pulse.bpm*scale:inferTempo(notes))
+  const anchor=pulse?pulse.sec(Math.round(pulse.q(first)*4*scale)/(4*scale)):first
+  const ref=clockFor({scale,bpm,down:anchor}),attacks=notes.map(n=>({
+   x:ref.tick(n.start),w:Math.sqrt(clamp(n.end-n.start,.12,2))*(n.part==='B'?1.4:1)
+  }))
+  // Fold the attack accents over candidate bars. A weak or short sample keeps
+  // the simple four-beat prior. The first onset may be a pickup.
+  let best=-Infinity,meter='4/4',down=anchor
+  if(attacks.length>=8&&ref.tick(notes.reduce((a,n)=>Math.max(a,n.end),first))>=24){
+   for(let m of ['4/4','3/4','2/4','6/8']){
+    const {length:L,group:B}=meterFor(m),hist=Array(L).fill(0)
+    let sum=0
+    for(let {x,w} of attacks){const p=Math.round(x);hist[mod(p,L)]+=w;sum+=w}
+    for(let i=0;i<L;i++){
+     let score=0
+     for(let j=0;j<L;j++){
+      let t=mod(j-i,L)
+      const weight=t===0?1:t%B===0?(m==='4/4'&&t===8?.84:.67):t%2===0?.34:0
+      score+=hist[j]*weight
+     }
+     // Subtract the expected accent bonus for equally strong beats.
+     score=score/sum-(m==='4/4'?.50:.33)*B/L+(m==='4/4'?.027:m==='3/4'?.008:0)+(i===0?.023:0)
+     if(score>best){best=score;meter=m;down=ref.time(i)}
+    }
+   }
+  }
+  return {key,meter,scale,bpm,down:clamp(round(down),0,total),manual:false}
+ }
+
+ const durations=[24,16,12,8,6,4,3,2,1]
+ const value={24:'whole',16:'whole',12:'half',8:'half',6:'quarter',4:'quarter',3:'eighth',2:'eighth',1:'16th'}
+ const dotted=d=>[3,6,12,24].includes(d)
+ function portion(x,l,r,rest,m){
+  const p=mod(x-l,m.length),beat=m.group
+  return durations.find(d=>{
+   if(d>r-x)return false
+   if(p%beat)return d<=beat-p%beat
+   if(d<=beat)return true
+   if(m.unit===8)return d%beat===0
+   if(m.length===16&&p===4&&d===8)return false
+   if(rest&&d===6)return false
+   return d!==16||p===0
+  })
+ }
+ // Slice overlapping notes into a single chord voice per part. Keep each event's
+ // index and tie only continuations of that event, never repeated pitches.
+ function segments(bar,group,m,signature){
+  let {l,r,origin}=bar,seq=[]
+  if(!group.length&&r-l===m.length)return [{x:l,d:r-l,chord:[],fullRest:true}]
+  let cuts=[...new Set([l,r,...group.flatMap(n=>[Math.max(l,n.x),Math.min(r,n.z)])])].sort((a,b)=>a-b)
+  let acc=new Map()
+  for(let j=0;j<cuts.length-1;j++){
+   let x=cuts[j],end=cuts[j+1],active=group.filter(n=>n.x<=x&&n.z>x).sort((a,b)=>a.midi-b.midi||a.i-b.i)
+   while(x<end){
+    const d=portion(x,origin,end,!active.length,m),chord=[]
+    for(let n of active){
+     const p=n.p,previous=acc.get(p.deg)??signature[p.step]??0
+     const stop=n.x<x,start=n.z>x+d,accidental=!stop&&previous!==p.alter?['flat','natural','sharp'][p.alter+1]:''
+     if(!stop)acc.set(p.deg,p.alter)
+     chord.push({n,stop,start,accidental})
+    }
+    seq.push({x,d,chord,beams:[]});x+=d
+   }
+  }
+  // Both the SVG and MusicXML use the same beat groups.
+  for(let i=0;i<seq.length;){
+   const a=seq[i++]
+   if(!a.chord.length||a.d>3)continue
+   const group=[a],beat=q=>Math.floor((q.x-origin)/m.group)
+   while(i<seq.length&&seq[i].chord.length&&seq[i].d<=3&&beat(a)===beat(seq[i]))group.push(seq[i++])
+   if(group.length<2)continue
+   for(let [j,n] of group.entries()){
+    n.beams.push(j===0?'begin':j===group.length-1?'end':'continue')
+    if(n.d===1){
+     const prev=group[j-1]?.d===1,next=group[j+1]?.d===1
+     n.beams.push(prev?(next?'continue':'end'):next?'begin':j?'backward hook':'forward hook')
+    }
+   }
+  }
+  return seq
+ }
+ function clef(v,notes){
+  const mid=v==='V'&&notes.length?median(notes.map(n=>n.midi)):67
+  const bass=v==='B'||mid<55,low=v==='T'||!bass&&mid<62
+  return {sign:bass?'F':'G',line:bass?4:2,low,base:bass?18:low?23:30}
+ }
+ function makeScore(notes,c,whole=false){
+  const m=meterFor(c.meter),L=m.length,k=rows[c.key],{tick,time}=clockFor(c)
+  const events=notes.map((n,i)=>{
+   const x=Math.round(tick(n.start)),z=Math.max(x+1,Math.round(tick(n.end)))
+   return {...n,i,x,z,p:spell(n.midi,c.key)}
+  })
+  const l=events.reduce((a,n)=>Math.min(a,n.x),whole?Math.min(0,Math.round(tick(0))):0),r=events.reduce((a,n)=>Math.max(a,n.z),whole?Math.max(1,Math.round(tick(total))+1):1)
+  const first=Math.floor(l/L),count=Math.ceil(r/L)-first,pickup=mod(l,L)!==0
+  const bars=Array.from({length:count},(_,i)=>{
+   const origin=(first+i)*L,left=Math.max(l,origin),right=origin+L
+   return {origin,l:left,r:right,number:i+(pickup?0:1),bpm:c.scale?qpm((right-left)*15/(time(right)-time(left))):c.bpm,
+    seq:{},pool:{}}
+  })
+  const at=x=>clamp(Math.floor(x/L)-first,0,count-1)
+  for(let n of events){
+   for(let i=at(n.x);i<=at(n.z-1);i++)(bars[i].pool[n.part]??=[]).push(n)
+  }
+  const active=parts.filter(v=>!['S2','V'].includes(v)||events.some(n=>n.part===v))
+  const clefs=Object.fromEntries(parts.map(v=>[v,clef(v,events.filter(n=>n.part===v))]))
+  const seq=(i,v)=>bars[i].seq[v]??=segments(bars[i],bars[i].pool[v]||[],m,k.signature)
+  return {events,tick,time,m,k,bars,at,active,clefs,seq,c}
+ }
+
+ function musicXML(s){
+  const {m,k,bars,active,clefs,seq}=s,out=[]
+  const add=t=>out.push(t)
+  add('<?xml version="1.0" encoding="UTF-8"?>\n<score-partwise version="4.0">')
+  add('<work><work-title>'+escape(fileTitle||meta.title)+'</work-title></work>')
+  add('<identification><encoding><software>Choir Lab</software></encoding><miscellaneous><miscellaneous-field name="transcription">Audio draft, '+escape(run)+'. Check the key, meter and note values.</miscellaneous-field></miscellaneous></identification>')
+  add('<part-list>')
+  for(let [i,v] of active.entries())add('<score-part id="P'+(i+1)+'"><part-name>'+escape(partName(v))+'</part-name><part-abbreviation>'+v+'</part-abbreviation></score-part>')
+  add('</part-list>')
+  for(let [i,v] of active.entries()){
+   add('<part id="P'+(i+1)+'">')
+   let c=clefs[v]
+   for(let [j,b] of bars.entries()){
+    add('<measure number="'+b.number+'"'+(b.number===0?' implicit="yes"':'')+'>')
+    if(j===0){
+     add('<attributes><divisions>4</divisions><key><fifths>'+k.f+'</fifths><mode>'+k.mode+'</mode></key>')
+     add('<time><beats>'+m.beats+'</beats><beat-type>'+m.unit+'</beat-type></time>')
+     add('<clef><sign>'+c.sign+'</sign><line>'+c.line+'</line>'+(c.low?'<clef-octave-change>-1</clef-octave-change>':'')+'</clef></attributes>')
+    }
+    if(!i&&(!j||b.bpm!==bars[j-1].bpm)){
+     if(!j)add('<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>'+b.bpm+'</per-minute></metronome></direction-type><sound tempo="'+b.bpm+'"/></direction>')
+     else add('<sound tempo="'+b.bpm+'"/>')
+    }
+    for(let q of seq(j,v)){
+     const note=q.chord.length?q.chord:[null]
+     for(let [h,event] of note.entries()){
+      add('<note>'+(h?'<chord/>':''))
+      if(event){
+       const p=event.n.p
+       add('<pitch><step>'+p.step+'</step>'+(p.alter?'<alter>'+p.alter+'</alter>':'')+'<octave>'+p.oct+'</octave></pitch>')
+      }else add('<rest'+(q.fullRest?' measure="yes"':'')+'/>')
+      add('<duration>'+q.d+'</duration>')
+      const tied=tag=>(event?.stop?'<'+tag+' type="stop"/>':'')+(event?.start?'<'+tag+' type="start"/>':'')
+      add(tied('tie'))
+      if(!q.fullRest)add('<type>'+value[q.d]+'</type>'+(dotted(q.d)?'<dot/>':''))
+      if(event?.accidental)add('<accidental>'+event.accidental+'</accidental>')
+      if(!h&&q.beams)for(let [level,name] of q.beams.entries())add('<beam number="'+(level+1)+'">'+name+'</beam>')
+      if(event?.start||event?.stop)add('<notations>'+tied('tied')+'</notations>')
+      add('</note>')
+     }
+    }
+    if(j===bars.length-1)add('<barline location="right"><bar-style>light-heavy</bar-style></barline>')
+    add('</measure>\n')
+   }
+   add('</part>\n')
+  }
+  add('</score-partwise>')
+  return out.join('')
+ }
+
+ // Self-contained vector symbols keep the page legible without a music font.
+ const ink='#182c3a',paper='#f7f5ef'
+ const tint={S:'#175d5d',S2:'#7d4b0d',A:'#863859',T:'#245080',B:'#52397e',V:'#9b4323'}
+ function symbol(kind,x,y,z=1){
+  const base='<g transform="translate('+x+' '+y+') scale('+z+')" fill="'+ink+'">'
+  switch(kind){
+   case 'G':return base+'<path d="M13 36C3 33 6 19 16 19C30 18 33 38 19 42C8 46 -3 36 1 25C4 16 19 7 19 -6C15 -4 11 1 11 8L10 7C8 -1 12 -9 18 -14C28 -3 18 10 9 19C0 28 1 37 12 41C22 44 30 34 24 27C19 20 6 26 13 36Z"/><path d="M10.4 4L20 47C23 61 6 60 7.5 52" stroke="'+ink+'" stroke-width="1.8" fill="none"/><circle cx="10.5" cy="52" r="4.2"/></g>'
+   case 'F':return base+'<path d="M1 11C1 1 11 -2 18 3C28 10 19 27 0 34C15 25 20 3 11 2C7 1 4 4 3 7C8 4 12 8 10 12C8 17 1 16 1 11Z"/><circle cx="26" cy="5" r="2.25"/><circle cx="26" cy="15" r="2.25"/></g>'
+   case 'sharp':return base+'<path d="M-3 -10V12M3 -12V10" stroke="'+ink+'" stroke-width="1.45"/><path d="M-5.5 -4L5.5 -7V-3.5L-5.5 -.5ZM-5.5 3.5L5.5 .5V4L-5.5 7Z"/></g>'
+   case 'flat':return base+'<path fill-rule="evenodd" d="M-3 -16H-1.4V-2C4 -7 9 -2 3 3L-3 7ZM-1.4 .2V4.8C3.4 1 3.5 -5 -1.4 .2Z"/></g>'
+   case 'natural':return base+'<path d="M-3 -12H-1.5V-4L4 -6V12H2.5V4L-3 6ZM-1.5 -.6V3L2.5 1.5V-2Z" fill-rule="evenodd"/></g>'
+   case 'rest4':return base+'<path d="M-4 -15L5 -5L1 1L6 8C-2 5 -6 9 1 15C-9 11 -8 3 1 4L-5 -2L0 -8Z"/></g>'
+   case 'rest8':case 'rest16':return base+'<path d="M-2 10L5 -8Q1 -5 -4 -7" fill="none" stroke="'+ink+'" stroke-width="1.95"/><circle cx="-3.5" cy="-8" r="3.3"/>'+(kind==='rest16'?'<path d="M-5 17L2 -1Q-1 3 -6 1" fill="none" stroke="'+ink+'" stroke-width="1.95"/><circle cx="-6" cy="0" r="3.3"/>':'')+'</g>'
+   default:return ''
+  }
+ }
+ function paint(s,start,finish,width,voices,isRef=false){
+  const {bars,k,m,clefs,seq}=s,first=bars[start],last=bars[finish-1]
+  const inset=123+Math.abs(k.f)*11,span=last.r-first.l,margin=17
+  const unit=clamp((width-inset-margin)/span,22,44)
+  const X=t=>inset+(t-first.l)*unit,lead=Math.min(24,unit*.63),headX=t=>X(t)+lead
+  const W=X(last.r)+margin,lanes=[]
+  let bottom=8
+  for(let v of voices){
+   const c=clefs[v],height=p=>40-(p.deg-c.base)*5
+   let top=0,low=40
+   for(let j=start;j<finish;j++)for(let n of bars[j].pool[v]||[]){
+    const y=height(n.p);top=Math.min(y,top);low=Math.max(y,low)
+   }
+   const y=bottom+(lanes.length?59:61)+Math.max(0,-top)
+   lanes.push({v,c,y,coord:p=>height(p)+y})
+   bottom=y+low
+  }
+  const H=bottom+38,y1=lanes[0].y,y2=lanes.at(-1).y+40
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Draft score" viewBox="0 0 '+W+' '+H+'" style="min-width:'+Math.floor(W*.86)+'px;max-width:'+Math.ceil(W*1.13)+'px;margin:auto" fill="'+ink+'">'
+  function path(d,w=1,c=ink){svg+='<path fill="none" stroke="'+c+'" stroke-width="'+w+'" d="'+d+'"/>'}
+  function line(x,y,u,v,w=1,c=ink){path('M'+x+' '+y+'L'+u+' '+v,w,c)}
+  function text(x,y,t,size=15,attrs=''){svg+='<text x="'+x+'" y="'+y+'" font-size="'+size+'" '+attrs+'>'+escape(t)+'</text>'}
+  function disk(x,y,r,c){svg+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'}
+  function tie(x,x2,y,dir){
+   const a=y+dir*6,b=a+dir*Math.min(15,(x2-x)*.4)
+   if(x2>x)svg+='<path fill="'+ink+'" d="M'+x+' '+a+'Q'+((x+x2)/2)+' '+b+' '+x2+' '+a+'Q'+((x+x2)/2)+' '+(b+dir*3.6)+' '+x+' '+a+'"/>'
+  }
+  const ui='font-family="Segoe UI,Arial,sans-serif"'
+  text(19,28,s.c.key,16,'font-weight="bold"')
+  const tempoX=inset+6
+  svg+='<ellipse cx="'+tempoX+'" cy="25" rx="5.2" ry="3.8" transform="rotate(-20 '+tempoX+' 25)"/>'
+  line(tempoX+4.6,25,tempoX+4.6,7,1.5)
+  text(tempoX+12,27,(s.c.scale?'≈ ':'= ')+first.bpm,17,'font-weight="bold"')
+  line(49,y1,49,y2,1.6)
+  for(let i=start;i<finish;i++){
+   const b=bars[i],x=X(b.l),r=X(b.r),final=i===bars.length-1
+   text(x+4,48,b.number||'Pickup',12,ui+' fill="#536a73" font-weight="600"')
+   line(r,y1,r,y2,final?4:1.2)
+   if(final)line(r-6,y1,r-6,y2)
+  }
+  for(let {v,c,y,coord} of lanes){
+   const bass=c.sign==='F',base=y+40
+   text(38,y+25,({S:'S I',S2:'S II',V:'Solo'})[v]||v,15,'text-anchor="end" font-weight="bold" fill="'+tint[v]+'"')
+   for(let i=0;i<5;i++)line(49,y+i*10,X(last.r),y+i*10,.84,'#596267')
+   svg+=symbol(c.sign,54,y)
+   if(c.low)text(66,base+29,8,13,'font-weight="bold"')
+   const dy=k.f<0?[20,5,25,10,30,15,35]:[0,15,-5,10,25,5,20]
+   for(let i=0;i<Math.abs(k.f);i++)svg+=symbol(k.f<0?'flat':'sharp',94+11*i,y+dy[i]+(bass?10:0),.89)
+   const beatX=inset-20
+   for(let i=0;i<2;i++)text(beatX,y+18+i*20,[m.beats,m.unit][i],22,'font-weight="bold" text-anchor="middle"')
+   for(let j=start;j<finish;j++){
+    const b=bars[j],cells=seq(j,v)
+    for(let i=0;i<cells.length;){
+     const q=cells[i++],cx=headX(q.x)
+     if(!q.chord.length){
+      const x=q.fullRest?(X(b.r)+X(b.l))/2:cx
+      if(q.fullRest||q.d>=8)svg+='<rect x="'+(x-6.5)+'" y="'+(q.fullRest||q.d>=16?y+10:y+15)+'" width="13" height="5"/>'
+      else svg+=symbol(q.d>=4?'rest4':q.d>=2?'rest8':'rest16',x,y+20,.92)
+      if(!q.fullRest&&dotted(q.d))disk(x+11,y+15,1.75,ink)
+      continue
+     }
+     const beam=[q]
+     if(q.beams[0]==='begin')while(i<cells.length&&beam.at(-1).beams[0]!=='end')beam.push(cells[i++])
+     const points=beam.map(a=>{
+      const ys=a.chord.map(h=>coord(h.n.p))
+      return {a,ys,x:headX(a.x),hi:Math.min(...ys),lo:Math.max(...ys)}
+     })
+     const up=points.reduce((sum,p)=>sum+p.lo+p.hi-2*y-40,0)>0,dir=up?-1:1
+     const endY=up?Math.min(...points.map(p=>p.hi))-31:Math.max(...points.map(p=>p.lo))+31
+     for(let [h,p] of points.entries()){
+      let {a,ys,x,lo,hi}=p,sx=x-dir*5.5
+      if(a.d<16)line(sx,up?lo:hi,sx,endY,1.5)
+      if(beam.length>1){
+       const nx=points[h+1]?.x-dir*5.5
+       if(h<points.length-1)line(sx-.6,endY,nx+.6,endY,4.5)
+       const second=a.beams[1],bY=endY-dir*7
+       if(second==='begin'||second==='continue')line(sx-.6,bY,nx+.6,bY,3.8)
+       else if(second==='forward hook'||second==='backward hook')line(sx,bY,sx+(second[0]==='f'?10:-10),bY,3.8)
+      }else if(a.d<=3){
+       for(let f=0;f<(a.d===1?2:1);f++)svg+='<path d="M'+sx+' '+(endY-dir*7*f)+'q15 '+(-dir*11)+' 8 '+(-dir*23)+'q2 '+(dir*11)+' -8 '+(dir*16)+'Z"/>'
+      }
+      for(let yy=base+10;yy<=lo;yy+=10)line(x-10,yy,x+10,yy,1.1)
+      for(let yy=y-10;yy>=hi;yy-=10)line(x-10,yy,x+10,yy,1.1)
+      let shifted=false
+      for(let [ii,note] of a.chord.entries()){
+       const {n,accidental,start:carry,stop}=note,yy=ys[ii]
+       shifted=!!ii&&ys[ii-1]-yy<=5&&!shifted
+       const xx=x-(shifted?dir*10:0),color=audit.color(n.i,true,isRef)||tint[v],selected=isRef?audit.hit(n.i):n.i===sel
+       const label=partName(v)+' · '+n.p.step+['♭','','♯'][n.p.alter+1]+n.p.oct+' · '+fmt(n.start)
+       const bend=a.chord.length>1?(ii<a.chord.length/2?1:-1):-dir
+       if(stop&&a.x===first.l)tie(inset-3,xx-5,yy,bend)
+       if(carry)tie(xx+5,Math.min(headX(a.x+a.d)-5,X(last.r)-2),yy,bend)
+       svg+='<g class="head" role="button" tabindex="0" aria-label="'+escape(label)+'" data-note="'+n.i+'" data-tick="'+a.x+'"><title>'+escape(label)+'</title>'
+       svg+='<circle class="hit" cx="'+xx+'" cy="'+yy+'" r="9" fill="'+(selected?'#ffdc86':'transparent')+'"'+(selected?' stroke="#8b5919" stroke-width="1.2"':'')+'/>'
+       if(accidental)svg+=symbol(accidental,Math.min(xx,x)-13-(ii&&ys[ii-1]-yy<15?8:0),yy,.84)
+       const hollow=a.d>=8
+       svg+='<ellipse cx="'+xx+'" cy="'+yy+'" rx="'+(a.d>=16?7.1:5.65)+'" ry="3.95" transform="rotate(-18 '+xx+' '+yy+')" stroke="'+color+'" stroke-width="'+(hollow?2.7:1.5)+'" fill="'+(hollow?paper:color)+'"/>'
+       if(dotted(a.d))disk(xx+11,yy-((base-yy)%10===0?5:0),1.75,color)
+       svg+='</g>'
+      }
+     }
+    }
+   }
+  }
+  svg+='<rect class="cursor" y="54" width="2.6" height="'+(H-72)+'" fill="#c46028" opacity=".75" pointer-events="none"/></svg>'
+  return {svg,W,H,lanes,first,last,inset,headX,toTick:x=>first.l+(x-inset-lead)/unit}
+ }
+ let c,cache,lastNs,system,refSystem,refScore,refConfig,pageKey='',perPage=1
+ const panel=$('paper')
+ function current(){
+  if(!cache||lastNs!==ns){
+   cache=makeScore(ns,c,!!data.audit);lastNs=ns;pageKey=''
+  }
+  return cache
+ }
+ function validSettings(x){
+  return x&&Object.hasOwn(rows,x.key)&&meters.includes(x.meter)&&[0,.5,1,2].includes(x.scale)
+      &&Number.isFinite(x.bpm)&&x.bpm>=15&&x.bpm<=480&&Number.isFinite(x.down)&&x.down>=0&&x.down<=total
+ }
+ function put(x,save=true){
+  c=validSettings(x)?{key:x.key,meter:x.meter,scale:pulse?x.scale:0,bpm:x.bpm,down:x.down,manual:!!x.manual}:estimate(ns)
+  if(c.scale)c.bpm=qpm(pulse.bpm*c.scale)
+  cache=null
+  $('scoreKey').value=c.key;$('meter').value=c.meter;$('pulseMode').value=c.scale
+  $('qpm').value=c.bpm;$('firstBeat').max=total;$('firstBeat').value=c.down
+  $('scoreSummary').textContent=(c.manual?'Draft':'Estimate')+' · '+c.key+' · '+c.meter+' · ♩ '+(c.scale?'≈ ':'')+c.bpm
+  $('scoreHint').textContent=(c.manual?'Adjusted draft. ':'Provisional key, meter and downbeat. ')+(c.scale?'Following the '+pulse.label+' at a median of '+c.bpm+' quarter notes per minute.':pulse?'Fixed tempo.':'No pulse map available. Using a fixed tempo.')+
+    ' Sheet and MusicXML round to sixteenth notes. Edits keep their performance times.'
+  if(save)try{localStorage.setItem(storage()+'-score',JSON.stringify(c))}catch{}
+ }
+ function open(saved){
+  if(!saved)try{saved=JSON.parse(localStorage.getItem(storage()+'-score'))}catch{}
+  put(saved,false)
+ }
+ function adjust(patch){
+  stop()
+  const next={...c,...patch,manual:true}
+  if(validSettings(next))put(next)
+  else{put(c,false);notify('Check tempo and downbeat.')}
+  draw()
+ }
+ function page(index){
+  stop()
+  const s=current(),b=s.bars[clamp(index,0,s.bars.length-1)]
+  seek(s.time(b.l)+.000001)
+ }
+ function display(){
+  const s=current(),x=s.tick(pos),i=s.at(x+.0000001),b=s.bars[i]
+  const width=Math.max(300,panel.clientWidth),solo=$('solo').value
+  perPage=clamp(Math.floor((width-135-Math.abs(s.k.f)*11)/(s.m.length*23)),1,6)
+  const start=Math.floor(i/perPage)*perPage,finish=Math.min(s.bars.length,start+perPage)
+  const refActive=audit.enabled()
+  $('refPanel').hidden=!refActive
+  const id=[start,finish,sel,solo,width,refActive,$('issues').value].join('/')
+  if(pageKey!==id){
+   if(refActive&&refConfig!==c){refConfig=c;refScore=makeScore(audit.reference,c,true)}
+   const visible=solo?[solo]:refActive?parts.filter(p=>s.active.includes(p)||refScore.active.includes(p)):s.active
+   system=paint(s,start,finish,width,visible)
+   if(refActive){
+     refSystem=paint(refScore,start,finish,width,visible,true)
+     $('referencePaper').innerHTML=refSystem.svg
+   }
+   panel.innerHTML=system.svg
+   pageKey=id
+   $('backBars').disabled=start===0;$('moreBars').disabled=finish===s.bars.length
+   $('barJump').min=s.bars[0].number;$('barJump').max=s.bars.at(-1).number
+   $('barCount').textContent='of '+s.bars.at(-1).number
+   $('playSheet').disabled=!ns.length
+  }
+  $('tip').textContent='Select a notehead to edit it below. Click a blank staff to set a pitch and time, then use Add at cursor.'
+  $('focusHint').textContent='MusicXML exports all parts'
+  if(document.activeElement!==$('barJump'))$('barJump').value=b.number
+  const title=(b.number?'Measure '+b.number:'Pickup')+'   ·   ♩ '+(c.scale?'≈ ':'')+b.bpm+'   ·   '+(solo?partName(solo):s.active.length+' parts')
+  if($('scoreStatus').textContent!==title)$('scoreStatus').textContent=title
+  const cx=clamp(system.headX(x),system.inset,system.headX(system.last.r)-24)
+  panel.querySelector('.cursor').setAttribute('x',cx)
+  if(refActive)$('referencePaper').querySelector('.cursor').setAttribute('x',cx)
+  if(panel.scrollWidth>panel.clientWidth){
+   let sx=cx*panel.querySelector('svg').getBoundingClientRect().width/system.W
+   if(sx<panel.scrollLeft+12||sx>panel.scrollLeft+panel.clientWidth-18)panel.scrollLeft=Math.max(0,sx-panel.clientWidth*.3)
+  }
+ }
+ function selectReference(e){
+  const head=e.target.closest('[data-note]')
+  if(!head)return
+  e.preventDefault()
+  audit.aim(Number(head.dataset.note))
+ }
+ $('referencePaper').onclick=selectReference
+ $('referencePaper').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')selectReference(e)}
+ panel.addEventListener('scroll',()=>{if(audit.enabled())$('referencePaper').scrollLeft=panel.scrollLeft})
+ function selectHead(el){
+  const i=+el.dataset.note,s=current(),t=s.time(+el.dataset.tick)
+  stop();choose(i,false);seek(t)
+ }
+ panel.onclick=e=>{
+  const head=e.target.closest('[data-note]')
+  if(head)return selectHead(head)
+  if(!system)return
+  const rect=panel.querySelector('svg').getBoundingClientRect()
+  const x=(e.clientX-rect.left)*system.W/rect.width,y=(e.clientY-rect.top)*system.H/rect.height
+  if(x<system.inset||x>system.W-12)return
+  const lane=system.lanes.reduce((a,b)=>Math.abs(y-a.y-20)<Math.abs(y-b.y-20)?a:b)
+  const s=current(),t=clamp(Math.round(system.toTick(x)),system.first.l,system.last.r-1)
+  const deg=lane.c.base+Math.round((lane.y+40-y)/5),i=mod(deg,7)
+  const midi=clamp((Math.floor(deg/7)+1)*12+natural[i]+(s.k.signature[letters[i]]||0),0,127)
+  stop();choose(-1,false);seek(s.time(t))
+  $('queue').selectedIndex=-1;$('voice').value=lane.v;$('pitch').value=midi
+  const times=insertTimes()
+  $('start').value=times.start;$('end').value=times.end
+  $('sel').textContent=partName(lane.v)+' · '+pitch(midi)+' · '+fmt(pos)
+ }
+ panel.onkeydown=e=>{
+  const head=e.target.closest('[data-note]')
+  if(head&&['Enter',' '].includes(e.key)){e.preventDefault();selectHead(head)}
+ }
+ function insertTimes(){
+  const s=current(),t=Math.round(s.tick(pos))
+  return {start:clamp(round(s.time(t)),0,total),end:clamp(round(s.time(t+4)),0,total)}
+ }
+ function tones(){
+  const s=current()
+  return s.events.map(n=>({part:n.part,midi:n.midi,start:Math.max(0,s.time(n.x)),end:Math.min(total,s.time(n.z))}))
+ }
+ $('scoreSummary').onclick=()=>{$('view').selectedIndex=2;draw()}
+ $('scoreKey').onchange=()=>adjust({key:$('scoreKey').value})
+ $('meter').onchange=()=>adjust({meter:$('meter').value})
+ $('pulseMode').onchange=()=>adjust({scale:+$('pulseMode').value})
+ if(!pulse)$('pulseMode').disabled=true
+ $('qpm').onchange=()=>adjust({scale:0,bpm:$('qpm').valueAsNumber})
+ $('firstBeat').onchange=()=>adjust({down:$('firstBeat').valueAsNumber})
+ $('atCursor').onclick=()=>adjust({down:Math.min(total,round(pos))})
+ $('autoScore').onclick=()=>{stop();put(estimate(ns));draw()}
+ $('backBars').onclick=()=>page(Math.floor(current().at(current().tick(pos))/perPage)*perPage-perPage)
+ $('moreBars').onclick=()=>page(Math.floor(current().at(current().tick(pos))/perPage)*perPage+perPage)
+ $('barJump').onchange=()=>{
+  const n=$('barJump').valueAsNumber,s=current()
+  if(Number.isInteger(n))page(n-s.bars[0].number)
+  $('barJump').value=s.bars[s.at(s.tick(pos)+.0000001)].number
+ }
+ $('playSheet').onclick=()=>{
+  if(playing&&$('mode').selectedIndex===5){stop();return}
+  $('mode').selectedIndex=5;play([5],$('loop').checked)
+ }
+ $('musicxml').onclick=()=>{
+  download('Choir Lab draft.musicxml',musicXML(data.audit?makeScore(ns,c):current()),'application/vnd.recordare.musicxml+xml')
+  notify('MusicXML draft exported')
+ }
+ return {open,restore:put,draw:display,settings:()=>({...c}),insertTimes,tones}
+})()
+
+/*END_CHOIR_SHEET*/
+loadRun(run,true)
+</script></body></html>
